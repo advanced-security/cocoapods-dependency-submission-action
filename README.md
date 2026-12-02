@@ -51,6 +51,20 @@ jobs:
         uses: advanced-security/cocoapods-dependency-submission-action@v1.2.0
 ```
 
+### Multiple lockfiles
+
+Run the action once from the repository root to include all `Podfile.lock` files.
+All selected lockfiles are submitted together in one snapshot, with a manifest
+for each repository-relative path. A later run replaces that snapshot, so removed
+lockfiles are removed from the submitted inventory. If no lockfiles remain, an
+empty snapshot replaces the previous inventory. `--dry-run` prints the same
+snapshot payload that would be submitted.
+
+The action retains its existing `cpdsa` detector and correlator. Separate action
+invocations, including matrix jobs selecting different `cocoapods-lock` paths,
+still replace each other's snapshot. Collect those lockfiles into one job and run
+the action once to submit the complete inventory.
+
 ## License
 
 This project is licensed under the terms of the MIT open source license. Please refer to [MIT](./LICENSE) for the full terms.

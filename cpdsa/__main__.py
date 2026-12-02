@@ -6,7 +6,8 @@ import argparse
 from ghastoolkit import GitHub, DependencyGraph
 
 from cpdsa import __name__ as tool_name
-from cpdsa.cocoapods import parseLockFile, findCocoaPods
+from cpdsa.cocoapods import findCocoaPods
+from cpdsa.snapshot import createSnapshot
 
 logger = logging.getLogger(tool_name)
 parser = argparse.ArgumentParser(tool_name)
@@ -42,9 +43,11 @@ if __name__ == "__main__":
     arguments = parser.parse_args()
 
     logging.basicConfig(
-        level=logging.DEBUG
-        if arguments.debug or os.environ.get("DEBUG")
-        else logging.INFO,
+        level=(
+            logging.DEBUG
+            if arguments.debug or os.environ.get("DEBUG")
+            else logging.INFO
+        ),
         format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     )
 
@@ -69,30 +72,12 @@ if __name__ == "__main__":
         logger.info("Lockfile not provided, searching for lockfiles")
         lock_files = findCocoaPods(".")
 
-    for lockfile in lock_files:
-        logger.info(f"Lockfile found :: {lockfile}")
-
-        dependencies = parseLockFile(lockfile)
-
-        logger.info(f"Dependencies Count :: {len(dependencies)}")
-
-        if not arguments.dry_run:
-            depgraph.submitDependencies(
-                dependencies, tool_name, lockfile, sha=arguments.sha, ref=arguments.ref
-            )
-
-            logger.info("Submitted BOM!")
-        else:
-            logger.info("Dry run mode, skipping submission")
-            print(
-                json.dumps(
-                    dependencies.exportBOM(
-                        tool_name, lockfile, sha=arguments.sha, ref=arguments.ref
-                    ),
-                    indent=2,
-                )
-            )
-
-            logger.info(f"Dependency Count :: {len(dependencies)}")
+    snapshot = createSnapshot(lock_files, sha=arguments.sha, ref=arguments.ref)
+    if not arguments.dry_run:
+        depgraph.submitSbom(snapshot)
+        logger.info("Submitted BOM!")
+    else:
+        logger.info("Dry run mode, skipping submission")
+        print(json.dumps(snapshot, indent=2))
 
     logger.info("Done")
